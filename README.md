@@ -67,7 +67,7 @@ issuepilot-replay --check --output artifacts/replay-comparison.json
 | `POST /api/investigations/{id}/approval` | 以 `approve` 或 `reject` 恢复检查点 |
 | `GET /api/investigations/{id}/audit.zip` | 下载审计包 |
 
-后端安装后运行 `python -m uvicorn issuepilot.api:app --reload`。另开终端进入 `frontend`，运行 `npm ci` 和 `npm run dev`。前端使用 Node.js 22。早期诊断 API 仍可用。
+后端安装后运行 `python -m uvicorn issuepilot.api:app --reload`。另开终端进入 `frontend`，运行 `npm ci` 和 `npm run dev`。前端可使用 Node.js 22.12+（22.x）或 24.x。早期诊断 API 仍可用。
 
 [CI](.github/workflows/ci.yml) 运行 Python 测试、Ruff、依赖与许可检查、前端测试及构建、Docker Compose 构建，并上传三份评测报告。[6 例合成回归](docs/evidence/investigation-evaluation-v5.json) 用于检查干扰证据、审批和流程完整性，和历史故障分开计分。
 
