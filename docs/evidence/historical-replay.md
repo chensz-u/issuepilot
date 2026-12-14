@@ -39,6 +39,40 @@
 - **AgentDeck** 的单元测试和构建已经通过。失败发生在安装浏览器依赖时。后续提交固定了 Ubuntu 版本。参考动作是核对环境，空计划或直接重跑测试都会失分。
 - **openeo-python-client** 使用 `pytest -v`。V4 推荐的命令在这里算动作匹配，但缺少当时的工作流引用，所以完整方案仍未命中。
 
+## 另测真实 GitHub 读取
+
+2026 年 12 月 14 日，使用[已定版的 V5](https://github.com/chensz-u/issuepilot/tree/ff724d5421e0c938e0e3aa6d60d8868f9266822e) 对三个仓库分别发起一次匿名在线调查。向完整的五工具流程传入各自快照里的仓库、标题和正文。三次调查都返回了预期命令，没有工具错误。下表包含网络和调查时间，三次调查并行发起。[查看 HTTP 状态和实际输出](live-availability.json)。
+
+| 公开运行 | 语言 | 成功读取 | 建议命令 | 调查耗时 |
+| --- | --- | ---: | --- | ---: |
+| [dtolnay/syn](https://github.com/dtolnay/syn/actions/runs/48436846906) | Rust | 9 / 9 | `cargo test --all-features --release --tests` | 8578 ms |
+| [ccaprani/pycba](https://github.com/ccaprani/pycba/actions/runs/28280970139) | Python | 9 / 9 | `python -m pytest` | 8094 ms |
+| [sindresorhus/got](https://github.com/sindresorhus/got/actions/runs/38352237855) | TypeScript | 9 / 9 | `npm run test` | 8000 ms |
+
+在线调查读取当下的 README、Issue 和提交列表，失败作业与工作流仍按运行编号和版本定位。上表只说明这次实际请求和返回情况，不能用来估算服务可用率，也不计入离线评分。
+
+上游的修复说明可以帮助判断命令是否对应原故障。[PyCBA 的提交](https://github.com/ccaprani/pycba/commit/ab2ad615a4511b7d918fee994051965ad5244fe9) 明确说明测试环境没有安装可选的 pandas，两个导出测试因此失败。[got 的提交](https://github.com/sindresorhus/got/commit/264ef3c6c7753e03ce0e60c34f1ffe82b610e2af) 将 HTTP/2 重定向测试的间歇性失败归因于端口复用。[syn 的提交](https://github.com/dtolnay/syn/commit/e5a358030b0a125d0e9a60daf305a596ee37eeb5) 只说明更新测试套件以适配 nightly。评分不要求系统从缺少日志的快照推断这些细节。
+
+## 规则定版后追加的一例
+
+在 [`ff724d5`](https://github.com/chensz-u/issuepilot/commit/ff724d5421e0c938e0e3aa6d60d8868f9266822e) 定版后，另选了此前未用于开发的 **dtolnay/thiserror**。它和 syn 属于同一位维护者，覆盖的工具链也相近，因此这次结果只能说明对这个新案例的表现。以下数据不计入前面的 8 例。
+
+[失败作业](https://github.com/dtolnay/thiserror/actions/runs/35915701153/job/107366527216)的第 6 步失败，第 7、8 步被跳过。[当时的配置](https://github.com/dtolnay/thiserror/blob/b1827ee06f81a7d7f954e676771e19a97f9f8e3b/.github/workflows/ci.yml#L41-L43)里连续出现三条 `cargo test`。V4 建议 pytest，引用 1/2 项关键证据。V5 选中了第 6 步的 `cargo test --workspace --exclude thiserror_no_std_test`，引用 2/2 项关键证据，没有把跳过的步骤当成失败步骤。两版都没有误引。
+
+[后续提交](https://github.com/dtolnay/thiserror/commit/40e87c524be1d48c1580274a677d25eb2c49862f)更新了 UI 测试预期的编译器输出，[同一作业随后通过](https://github.com/dtolnay/thiserror/actions/runs/35915998496/job/107367520830)。可以查看[单独保存的输入](holdout/inputs/thiserror-nightly.json)、[参考标注](holdout/answers.json)、[V4 原始输出摘要](holdout/v4.json)和[逐项对比](holdout/comparison.json)。
+
+安装本项目后，从仓库根目录运行下面的 Python 代码即可单独复评。它读取这组独立数据，复用主评测的评分器。
+
+```python
+import asyncio
+from pathlib import Path
+from issuepilot import replay
+
+replay.DATA = Path("docs/evidence/holdout")
+report = asyncio.run(replay.compare_all())
+print(report["before"], report["after"])
+```
+
 ## 评测过程
 
 1. 从公开 GitHub Actions 记录选择失败作业，保留运行、任务步骤、当时的提交记录、文件树条目和对应的少量 YAML 原文。根据现场信息写成简短报告。快照是字段摘录，树条目的 SHA 和大小指向上游完整文件。快照里的 YAML 只含表中标明的行。

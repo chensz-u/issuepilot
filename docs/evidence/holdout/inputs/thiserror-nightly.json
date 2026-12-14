@@ -1,0 +1,64 @@
+{
+  "id": "thiserror-nightly",
+  "repository": "dtolnay/thiserror",
+  "title": "Rust nightly failed during workspace testing",
+  "body": "Workflow failure · CI. Actions run 35915701153 failed at step 6 of Rust nightly. Two subsequent test steps were skipped.",
+  "run": {
+    "id": 35915701153,
+    "name": "CI",
+    "html_url": "https://github.com/dtolnay/thiserror/actions/runs/35915701153",
+    "path": ".github/workflows/ci.yml",
+    "head_sha": "b1827ee06f81a7d7f954e676771e19a97f9f8e3b",
+    "created_at": "2026-09-23T20:24:13Z",
+    "conclusion": "failure"
+  },
+  "job": {
+    "id": 107366527216,
+    "name": "Rust nightly",
+    "html_url": "https://github.com/dtolnay/thiserror/actions/runs/35915701153/job/107366527216",
+    "steps": [
+      {
+        "name": "Run cargo test --workspace --exclude thiserror_no_std_test",
+        "conclusion": "failure",
+        "number": 6
+      },
+      {
+        "name": "Run cargo test --manifest-path tests/no-std/Cargo.toml",
+        "conclusion": "skipped",
+        "number": 7
+      },
+      {
+        "name": "Run cargo test --no-default-features",
+        "conclusion": "skipped",
+        "number": 8
+      }
+    ]
+  },
+  "commits": [
+    {
+      "sha": "b1827ee06f81a7d7f954e676771e19a97f9f8e3b",
+      "html_url": "https://github.com/dtolnay/thiserror/commit/b1827ee06f81a7d7f954e676771e19a97f9f8e3b",
+      "commit": {
+        "message": "Release 2.0.21"
+      }
+    }
+  ],
+  "tree": {
+    "sha": "3541cf114610694995a1d9e61d44bfd4f8d688e6",
+    "tree": [
+      {
+        "type": "blob",
+        "path": ".github/workflows/ci.yml",
+        "sha": "c0e03fba3640a259e5783412881a3fbbc6eb5da6",
+        "size": 3351
+      }
+    ]
+  },
+  "files": {
+    ".github/workflows/ci.yml": "      - run: cargo test --workspace --exclude thiserror_no_std_test\n      - run: cargo test --manifest-path tests/no-std/Cargo.toml\n      - run: cargo test --no-default-features"
+  },
+  "lines": {
+    ".github/workflows/ci.yml": "L41-L43"
+  },
+  "language": "Rust"
+}

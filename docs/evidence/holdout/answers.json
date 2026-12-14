@@ -1,0 +1,16 @@
+[
+  {
+    "id": "thiserror-nightly",
+    "command": [
+      "cargo",
+      "test",
+      "--workspace",
+      "--exclude",
+      "thiserror_no_std_test"
+    ],
+    "path": ".github/workflows/ci.yml",
+    "fix_url": "https://github.com/dtolnay/thiserror/commit/40e87c524be1d48c1580274a677d25eb2c49862f",
+    "success_url": "https://github.com/dtolnay/thiserror/actions/runs/35915998496",
+    "note": "发布 2.0.21 后，维护者在直接后继提交中更新了 UI 测试的预期编译器输出，将内部模块名从 __private20 改为 __private21。同一 Rust nightly 作业的工作区测试随后通过。依据为提交差异及运行结果，未独立复现根因。"
+  }
+]

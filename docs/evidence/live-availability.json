@@ -1,0 +1,85 @@
+{
+  "date": "2026-12-14",
+  "revision": "ff724d5421e0c938e0e3aa6d60d8868f9266822e",
+  "transport": "live-public-github",
+  "authentication": "anonymous",
+  "cases": [
+    {
+      "id": "syn-tests",
+      "run_url": "https://github.com/dtolnay/syn/actions/runs/48436846906",
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "tool_errors": 0,
+      "matched": true,
+      "commands": [
+        [
+          "cargo",
+          "test",
+          "--all-features",
+          "--release",
+          "--tests"
+        ]
+      ],
+      "elapsed_ms": 8578
+    },
+    {
+      "id": "pycba-tests",
+      "run_url": "https://github.com/ccaprani/pycba/actions/runs/28280970139",
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "tool_errors": 0,
+      "matched": true,
+      "commands": [
+        [
+          "python",
+          "-m",
+          "pytest"
+        ]
+      ],
+      "elapsed_ms": 8094
+    },
+    {
+      "id": "got-node22",
+      "run_url": "https://github.com/sindresorhus/got/actions/runs/38352237855",
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "tool_errors": 0,
+      "matched": true,
+      "commands": [
+        [
+          "npm",
+          "run",
+          "test"
+        ]
+      ],
+      "elapsed_ms": 8000
+    }
+  ]
+}

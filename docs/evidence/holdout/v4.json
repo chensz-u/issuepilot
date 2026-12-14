@@ -1,0 +1,35 @@
+{
+  "revision": "76f57372b7500eb92467406d6520ec22baa9efff",
+  "observations": {
+    "thiserror-nightly": {
+      "input_sha256": "5b1d21dc526b733cdc30fe76290e8f83497c37a2434cdd534522050d277441f5",
+      "tool_calls": 3,
+      "http_reads": 4,
+      "elapsed_ms": 43.43,
+      "citations": [
+        "workflow-35915701153"
+      ],
+      "sources": {
+        "workflow-35915701153": "https://github.com/dtolnay/thiserror/actions/runs/35915701153",
+        "commit-b1827ee06f81": "https://github.com/dtolnay/thiserror/commit/b1827ee06f81a7d7f954e676771e19a97f9f8e3b"
+      },
+      "plan": [
+        {
+          "id": "verify-supported-evidence",
+          "title": "Reproduce the supported repository evidence",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "rationale": "Run the repository test suite before changing code.",
+          "evidence_ids": [
+            "workflow-35915701153"
+          ],
+          "status": "proposed"
+        }
+      ]
+    }
+  }
+}

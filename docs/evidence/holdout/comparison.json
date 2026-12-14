@@ -1,0 +1,75 @@
+{
+  "baseline": "76f57372b7500eb92467406d6520ec22baa9efff",
+  "case_count": 1,
+  "before": {
+    "command_match": 0,
+    "plan_correct": 0,
+    "evidence_hits": 1,
+    "evidence_total": 2,
+    "wrong_citations": 0,
+    "tool_calls": 3,
+    "http_reads": 4,
+    "median_elapsed_ms": 43.43
+  },
+  "after": {
+    "command_match": 1,
+    "plan_correct": 1,
+    "evidence_hits": 2,
+    "evidence_total": 2,
+    "wrong_citations": 0,
+    "tool_calls": 3,
+    "http_reads": 5,
+    "median_elapsed_ms": 42.69
+  },
+  "cases": [
+    {
+      "id": "thiserror-nightly",
+      "repository": "dtolnay/thiserror",
+      "language": "Rust",
+      "run_url": "https://github.com/dtolnay/thiserror/actions/runs/35915701153",
+      "job_url": "https://github.com/dtolnay/thiserror/actions/runs/35915701153/job/107366527216",
+      "revision": "b1827ee06f81a7d7f954e676771e19a97f9f8e3b",
+      "input_sha256": "5b1d21dc526b733cdc30fe76290e8f83497c37a2434cdd534522050d277441f5",
+      "before": {
+        "command": [
+          "python",
+          "-m",
+          "pytest",
+          "-q"
+        ],
+        "working_directory": ".",
+        "mode": "command",
+        "evidence_hits": 1,
+        "evidence_total": 2,
+        "wrong_citations": 0,
+        "command_match": false,
+        "plan_correct": false,
+        "tool_calls": 3,
+        "http_reads": 4,
+        "elapsed_ms": 43.43
+      },
+      "after": {
+        "command": [
+          "cargo",
+          "test",
+          "--workspace",
+          "--exclude",
+          "thiserror_no_std_test"
+        ],
+        "working_directory": ".",
+        "mode": "command",
+        "evidence_hits": 2,
+        "evidence_total": 2,
+        "wrong_citations": 0,
+        "command_match": true,
+        "plan_correct": true,
+        "tool_calls": 3,
+        "http_reads": 5,
+        "elapsed_ms": 42.69
+      },
+      "fix_url": "https://github.com/dtolnay/thiserror/commit/40e87c524be1d48c1580274a677d25eb2c49862f",
+      "success_url": "https://github.com/dtolnay/thiserror/actions/runs/35915998496",
+      "note": "发布 2.0.21 后，维护者在直接后继提交中更新了 UI 测试的预期编译器输出，将内部模块名从 __private20 改为 __private21。同一 Rust nightly 作业的工作区测试随后通过。依据为提交差异及运行结果，未独立复现根因。"
+    }
+  ]
+}
