@@ -7,7 +7,8 @@ from urllib.parse import quote
 
 import httpx
 
-from issuepilot.investigation_domain import EvidenceArtifact, RepositoryRef
+from issuepilot.investigation_domain import EvidenceArtifact, FailedRun, RepositoryRef
+from issuepilot.planning import MANIFESTS, RUN_REFERENCE, WORKFLOW, read_checks
 from issuepilot.retrieval import tokenize
 
 TOKEN_PATTERN = re.compile(r"(?i)(?:ghp|github_pat)_[A-Za-z0-9_]+")
@@ -85,23 +86,94 @@ class GitHubEvidenceClient:
     async def inspect_failed_workflows(
         self, repository: RepositoryRef, query: str
     ) -> list[EvidenceArtifact]:
-        response = await self.http.get(
-            f"https://api.github.com/repos/{repository.full_name}/actions/runs",
-            params={"status": "failure", "per_page": 5},
-            headers=self.headers,
-        )
-        response.raise_for_status()
-        return [
-            EvidenceArtifact(
-                id=f"workflow-{item['id']}",
-                kind="workflow",
-                title=item["name"],
-                preview=_safe(f"Workflow conclusion: {item.get('conclusion')}", self.token),
-                source_url=item["html_url"],
-                tool="inspect_failed_workflows",
+        base = f"https://api.github.com/repos/{repository.full_name}/actions/runs"
+        requested = set(RUN_REFERENCE.findall(query))
+        if len(requested) > 1:
+            return []
+        if requested:
+            run_id = next(iter(requested))
+            response = await self.http.get(f"{base}/{run_id}", headers=self.headers)
+            response.raise_for_status()
+            run = response.json()
+            if str(run["id"]) != run_id or run.get("conclusion") != "failure":
+                return []
+            runs = [run]
+        else:
+            response = await self.http.get(
+                base, params={"status": "failure", "per_page": 5}, headers=self.headers
             )
-            for item in response.json().get("workflow_runs", [])[:5]
-        ]
+            response.raise_for_status()
+            runs = response.json().get("workflow_runs", [])[:5]
+        tokens = set(tokenize(query))
+
+        def score(item: dict) -> int:
+            if str(item["id"]) in requested:
+                return 1000
+            words = tokenize(f"{item.get('name')} {item.get('display_title', '')}")
+            return len(tokens.intersection(words) - {"ci", "failed", "failure", "run", "workflow"})
+
+        target = max(runs, key=score, default=None)
+        if target and sum(score(item) == score(target) for item in runs) > 1:
+            target = None
+        artifacts = []
+        for item in runs:
+            failure = None
+            preview = f"Workflow conclusion: {item.get('conclusion')}"
+            path = item.get("path", "")
+            sha = item.get("head_sha", "")
+            if (
+                item is target
+                and score(item)
+                and item.get("conclusion") == "failure"
+                and WORKFLOW.fullmatch(path)
+                and SHA_PATTERN.fullmatch(sha)
+            ):
+                jobs = await self.http.get(
+                    f"{base}/{int(item['id'])}/jobs",
+                    params={"per_page": 50},
+                    headers=self.headers,
+                )
+                jobs.raise_for_status()
+                failed = [
+                    (job, step)
+                    for job in jobs.json().get("jobs", [])
+                    for step in job.get("steps", [])
+                    if step.get("conclusion") == "failure"
+                ]
+                if failed:
+
+                    def relevance(pair):
+                        return len(tokens & set(tokenize(pair[0]["name"] + " " + pair[1]["name"])))
+
+                    job, step = max(failed, key=relevance)
+                    tied = [pair for pair in failed if relevance(pair) == relevance((job, step))]
+                    ambiguous = len(tied) > 1
+                    failure = FailedRun(
+                        path=path,
+                        revision=sha,
+                        job="Multiple jobs" if ambiguous else _safe(job["name"], self.token),
+                        step="Multiple failed steps"
+                        if ambiguous
+                        else _safe(step["name"], self.token),
+                        job_url=item["html_url"]
+                        if ambiguous
+                        else job.get("html_url", item["html_url"]),
+                    )
+                    preview += (
+                        f" · run {item['id']} · {failure.job} / {failure.step} · {path} @ {sha}"
+                    )
+            artifacts.append(
+                EvidenceArtifact(
+                    id=f"workflow-{item['id']}",
+                    kind="workflow",
+                    title=item["name"] or "GitHub Actions",
+                    preview=_safe(preview, self.token),
+                    source_url=item["html_url"],
+                    tool="inspect_failed_workflows",
+                    failure=failure,
+                )
+            )
+        return artifacts
 
     async def inspect_recent_commits(
         self, repository: RepositoryRef, query: str
@@ -125,13 +197,16 @@ class GitHubEvidenceClient:
         ]
 
     async def inspect_source_code(
-        self, repository: RepositoryRef, query: str
+        self, repository: RepositoryRef, query: str, failure: FailedRun | None = None
     ) -> list[EvidenceArtifact]:
-        metadata = await self.http.get(
-            f"https://api.github.com/repos/{repository.full_name}", headers=self.headers
-        )
-        metadata.raise_for_status()
-        branch = metadata.json()["default_branch"]
+        if failure:
+            branch = failure.revision
+        else:
+            metadata = await self.http.get(
+                f"https://api.github.com/repos/{repository.full_name}", headers=self.headers
+            )
+            metadata.raise_for_status()
+            branch = metadata.json()["default_branch"]
         tree_url = (
             f"https://api.github.com/repos/{repository.full_name}/git/trees/"
             f"{quote(branch, safe='')}"
@@ -144,22 +219,33 @@ class GitHubEvidenceClient:
         tree.raise_for_status()
         query_tokens = set(tokenize(query))
         candidates: list[tuple[int, str, str]] = []
-        for item in tree.json().get("tree", []):
+        payload_tree = tree.json()
+        for item in payload_tree.get("tree", []):
             path = item.get("path", "")
             sha = item.get("sha", "")
             parsed = PurePosixPath(path)
+            is_workflow = bool(WORKFLOW.fullmatch(path))
+            is_manifest = parsed.name in MANIFESTS and (
+                len(parsed.parts) == 1 or bool(set(parsed.parts[:-1]) & query_tokens)
+            )
             if (
                 item.get("type") != "blob"
                 or not path
                 or parsed.is_absolute()
                 or ".." in parsed.parts
-                or parsed.suffix.lower() not in SOURCE_SUFFIXES
+                or not (parsed.suffix.lower() in SOURCE_SUFFIXES or is_workflow or is_manifest)
                 or item.get("size", MAX_SOURCE_BYTES + 1) > MAX_SOURCE_BYTES
                 or not SHA_PATTERN.fullmatch(sha)
             ):
                 continue
             path_terms = re.sub(r"[/_.-]+", " ", path)
             score = len(query_tokens & set(tokenize(path_terms)))
+            if failure and path == failure.path:
+                score += 1000
+            elif is_manifest:
+                score += 5
+            elif is_workflow and not failure:
+                score += 2
             if score:
                 candidates.append((score, path, sha))
         evidence: list[EvidenceArtifact] = []
@@ -182,6 +268,12 @@ class GitHubEvidenceClient:
             if len(decoded) > MAX_SOURCE_BYTES:
                 continue
             preview = decoded.decode("utf-8", errors="replace")
+            checks = read_checks(path, preview)
+            if checks and len(preview) > 800:
+                preview = "Configured checks: " + "; ".join(
+                    f"{check.directory}: {' '.join(check.command)}" for check in checks
+                )
+            revision = branch
             artifact_id = hashlib.sha256(path.encode("utf-8")).hexdigest()[:16]
             evidence.append(
                 EvidenceArtifact(
@@ -189,8 +281,10 @@ class GitHubEvidenceClient:
                     kind="source",
                     title=path,
                     preview=_safe(preview, self.token),
+                    checks=checks,
                     source_url=(
-                        f"https://github.com/{repository.full_name}/blob/{sha}/"
+                        f"https://github.com/{repository.full_name}/blob/"
+                        f"{quote(revision, safe='')}/"
                         f"{quote(path, safe='/')}"
                     ),
                     tool="inspect_source_code",
@@ -212,7 +306,7 @@ class InvestigationToolRegistry:
         self.client = client
 
     async def execute(
-        self, name: str, repository: RepositoryRef, query: str
+        self, name: str, repository: RepositoryRef, query: str, *, failure: FailedRun | None = None
     ) -> list[EvidenceArtifact]:
         if name not in self.names:
             raise ValueError(f"tool is not allowlisted: {name}")
@@ -220,6 +314,8 @@ class InvestigationToolRegistry:
             self.client, name
         )
         try:
+            if name == "inspect_source_code" and failure:
+                return await self.client.inspect_source_code(repository, query, failure)
             return await method(repository, query)
         except httpx.HTTPStatusError as error:
             return [

@@ -1,0 +1,54 @@
+{
+  "id": "serde-clippy",
+  "repository": "serde-rs/json",
+  "title": "All-features lint failed for the test targets",
+  "body": "Workflow failure · CI. Actions run 38144797327. CI on master failed in Clippy. The earlier test-target lint without all features passed.",
+  "run": {
+    "id": 38144797327,
+    "name": "CI",
+    "html_url": "https://github.com/serde-rs/json/actions/runs/38144797327",
+    "path": ".github/workflows/ci.yml",
+    "head_sha": "8af71cc0d7ceecd53b9c9b5a9ac512e98d1c78e7",
+    "created_at": "2026-10-11T13:50:45Z",
+    "conclusion": "failure"
+  },
+  "job": {
+    "id": 114485787194,
+    "name": "Clippy",
+    "html_url": "https://github.com/serde-rs/json/actions/runs/38144797327/job/114485787194",
+    "steps": [
+      {
+        "name": "Run cargo clippy --all-features --tests -- -Dclippy::all -Dclippy::pedantic",
+        "conclusion": "failure",
+        "number": 5
+      }
+    ]
+  },
+  "commits": [
+    {
+      "sha": "8af71cc0d7ceecd53b9c9b5a9ac512e98d1c78e7",
+      "html_url": "https://github.com/serde-rs/json/commit/8af71cc0d7ceecd53b9c9b5a9ac512e98d1c78e7",
+      "commit": {
+        "message": "Merge pull request #1345 from 00200200/fix-invalid-utf8-error-column"
+      }
+    }
+  ],
+  "tree": {
+    "sha": "06ae987b16c43fa26ce092fb0f0dcf3dda2b7717",
+    "tree": [
+      {
+        "type": "blob",
+        "path": ".github/workflows/ci.yml",
+        "sha": "d9ce7ff201011e8119475345ddb5d5e5ffc0e686",
+        "size": 5417
+      }
+    ]
+  },
+  "files": {
+    ".github/workflows/ci.yml": "      - uses: dtolnay/rust-toolchain@clippy\n      - run: cargo clippy --tests -- -Dclippy::all -Dclippy::pedantic\n      - run: cargo clippy --all-features --tests -- -Dclippy::all -Dclippy::pedantic"
+  },
+  "lines": {
+    ".github/workflows/ci.yml": "L121-L123"
+  },
+  "language": "Rust"
+}

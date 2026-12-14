@@ -1,0 +1,54 @@
+{
+  "id": "ky-node-latest",
+  "repository": "sindresorhus/ky",
+  "title": "CI failed on Node.js latest",
+  "body": "Workflow failure · CI. Actions run 32886772757: step 6 failed. The other two Node.js matrix jobs passed. Which project test should be checked?",
+  "run": {
+    "conclusion": "failure",
+    "created_at": "2026-08-25T18:57:11Z",
+    "head_sha": "af1fa9090497158b17f4280f47a4d77e03dc9fa6",
+    "html_url": "https://github.com/sindresorhus/ky/actions/runs/32886772757",
+    "id": 32886772757,
+    "name": "CI",
+    "path": ".github/workflows/main.yml"
+  },
+  "job": {
+    "html_url": "https://github.com/sindresorhus/ky/actions/runs/32886772757/job/97928947138",
+    "id": 97928947138,
+    "name": "Node.js latest",
+    "steps": [
+      {
+        "conclusion": "failure",
+        "name": "Run npm test",
+        "number": 6
+      }
+    ]
+  },
+  "commits": [
+    {
+      "sha": "af1fa9090497158b17f4280f47a4d77e03dc9fa6",
+      "html_url": "https://github.com/sindresorhus/ky/commit/af1fa9090497158b17f4280f47a4d77e03dc9fa6",
+      "commit": {
+        "message": "Make backoff limit test deterministic"
+      }
+    }
+  ],
+  "tree": {
+    "sha": "e63e68baac46c3d5e9a23a99f668f6fbb310dacf",
+    "tree": [
+      {
+        "path": ".github/workflows/main.yml",
+        "sha": "11ebe2e87da0f194f6b0046dcb421f33d9900b08",
+        "size": 529,
+        "type": "blob"
+      }
+    ]
+  },
+  "files": {
+    ".github/workflows/main.yml": "      - run: npm install\n      - name: Install Playwright Browsers\n        run: npx playwright install --with-deps\n      - run: npm test\n"
+  },
+  "lines": {
+    ".github/workflows/main.yml": "L21-L24"
+  },
+  "language": "TypeScript"
+}

@@ -1,0 +1,54 @@
+{
+  "id": "doi2bib-tests",
+  "repository": "archisman-panigrahi/doi2bib3",
+  "title": "CI_pytest failed in test (ubuntu-latest, 3.13, bibtexparser>=2,<3)",
+  "body": "Workflow failure · CI_pytest. GitHub Actions run 37222996373 on c0cafbb4f5d8 failed at step 5, Run the check with pytest. How should we verify this failure?",
+  "run": {
+    "id": 37222996373,
+    "name": "CI_pytest",
+    "html_url": "https://github.com/archisman-panigrahi/doi2bib3/actions/runs/37222996373",
+    "path": ".github/workflows/pytest.yml",
+    "head_sha": "c0cafbb4f5d8327ab8c87f362be152e09bb7fdb1",
+    "created_at": "2026-10-04T18:04:54Z",
+    "conclusion": "failure"
+  },
+  "job": {
+    "id": 111496914557,
+    "name": "test (ubuntu-latest, 3.13, bibtexparser>=2,<3)",
+    "html_url": "https://github.com/archisman-panigrahi/doi2bib3/actions/runs/37222996373/job/111496914557",
+    "steps": [
+      {
+        "name": "Run the check with pytest",
+        "conclusion": "failure",
+        "number": 5
+      }
+    ]
+  },
+  "commits": [
+    {
+      "sha": "c0cafbb4f5d8327ab8c87f362be152e09bb7fdb1",
+      "html_url": "https://github.com/archisman-panigrahi/doi2bib3/commit/c0cafbb4f5d8327ab8c87f362be152e09bb7fdb1",
+      "commit": {
+        "message": "Wrap surnames with \\mbox"
+      }
+    }
+  ],
+  "tree": {
+    "sha": "a41538343e84cecb469e88bc6503f0b82f588fca",
+    "tree": [
+      {
+        "type": "blob",
+        "path": ".github/workflows/pytest.yml",
+        "sha": "373dd09bc8a670af31f381859277bd004e3684e1",
+        "size": 1035
+      }
+    ]
+  },
+  "files": {
+    ".github/workflows/pytest.yml": "      - name: Run the check with pytest\n        run: python -m pytest"
+  },
+  "lines": {
+    ".github/workflows/pytest.yml": "L40-L41"
+  },
+  "language": "Python"
+}

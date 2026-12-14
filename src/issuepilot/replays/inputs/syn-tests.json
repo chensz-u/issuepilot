@@ -1,0 +1,54 @@
+{
+  "id": "syn-tests",
+  "repository": "dtolnay/syn",
+  "title": "The Tests job failed on Rust nightly",
+  "body": "Workflow failure · CI. Actions run 48436846906. The CI run on master failed at the all-features release test step in Tests.",
+  "run": {
+    "id": 48436846906,
+    "name": "CI",
+    "html_url": "https://github.com/dtolnay/syn/actions/runs/48436846906",
+    "path": ".github/workflows/ci.yml",
+    "head_sha": "759be23936c7552222c1161781b476667a1afd15",
+    "created_at": "2026-12-10T00:07:32Z",
+    "conclusion": "failure"
+  },
+  "job": {
+    "id": 148777843185,
+    "name": "Tests",
+    "html_url": "https://github.com/dtolnay/syn/actions/runs/48436846906/job/148777843185",
+    "steps": [
+      {
+        "name": "Run cargo test --all-features --release --tests",
+        "conclusion": "failure",
+        "number": 4
+      }
+    ]
+  },
+  "commits": [
+    {
+      "sha": "759be23936c7552222c1161781b476667a1afd15",
+      "html_url": "https://github.com/dtolnay/syn/commit/759be23936c7552222c1161781b476667a1afd15",
+      "commit": {
+        "message": "Update walkdir to v3"
+      }
+    }
+  ],
+  "tree": {
+    "sha": "d6e44ca6555242d902f62292189b46e8a68e3701",
+    "tree": [
+      {
+        "type": "blob",
+        "path": ".github/workflows/ci.yml",
+        "sha": "a1da98ed48999cdf04321544c1b89eb268a45245",
+        "size": 7064
+      }
+    ]
+  },
+  "files": {
+    ".github/workflows/ci.yml": "      - uses: actions/checkout@v7\n      - uses: dtolnay/rust-toolchain@nightly\n        with:\n          components: llvm-tools, rustc-dev\n      - run: cargo test --all-features --release --tests"
+  },
+  "lines": {
+    ".github/workflows/ci.yml": "L26-L30"
+  },
+  "language": "Rust"
+}

@@ -1,0 +1,54 @@
+{
+  "id": "got-node22",
+  "repository": "sindresorhus/got",
+  "title": "CI failed on Node.js 22 on ubuntu-latest",
+  "body": "Workflow failure · CI. Actions run 38352237855: step 5 failed. The other two Node.js matrix jobs passed. Which project test should be checked?",
+  "run": {
+    "conclusion": "failure",
+    "created_at": "2026-10-13T05:36:14Z",
+    "head_sha": "3ad1694fc786cb862109de3c7901bcf9e9a3287b",
+    "html_url": "https://github.com/sindresorhus/got/actions/runs/38352237855",
+    "id": 38352237855,
+    "name": "CI",
+    "path": ".github/workflows/main.yml"
+  },
+  "job": {
+    "html_url": "https://github.com/sindresorhus/got/actions/runs/38352237855/job/115147006413",
+    "id": 115147006413,
+    "name": "Node.js 22 on ubuntu-latest",
+    "steps": [
+      {
+        "conclusion": "failure",
+        "name": "Run npm run test",
+        "number": 5
+      }
+    ]
+  },
+  "commits": [
+    {
+      "sha": "3ad1694fc786cb862109de3c7901bcf9e9a3287b",
+      "html_url": "https://github.com/sindresorhus/got/commit/3ad1694fc786cb862109de3c7901bcf9e9a3287b",
+      "commit": {
+        "message": "Fix CI"
+      }
+    }
+  ],
+  "tree": {
+    "sha": "67055753d9e67dc132b82afec396dd7c1e539a3a",
+    "tree": [
+      {
+        "path": ".github/workflows/main.yml",
+        "sha": "2e9143ee17d67fba16ab011972b2400d74699d72",
+        "size": 531,
+        "type": "blob"
+      }
+    ]
+  },
+  "files": {
+    ".github/workflows/main.yml": "      - run: npm install\n      - run: npm run test\n"
+  },
+  "lines": {
+    ".github/workflows/main.yml": "L25-L26"
+  },
+  "language": "TypeScript"
+}

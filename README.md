@@ -1,122 +1,74 @@
-# IssuePilot V4
+# IssuePilot · GitHub 故障调查助手
 
-Durable, evidence-first GitHub repository investigation agent for an AI application/backend portfolio.
+[![CI](https://github.com/chensz-u/issuepilot/actions/workflows/ci.yml/badge.svg)](https://github.com/chensz-u/issuepilot/actions/workflows/ci.yml)
+[90 秒演示](docs/demo/90-second-demo.md) · [8 个历史案例与评测方法](docs/evidence/historical-replay.md) · [逐例结果](docs/evidence/replay-comparison.json)
 
-IssuePilot accepts one or a bounded batch of repository failure reports, executes five allowlisted GitHub read tools, forms explicit hypotheses, scores evidence risk, produces a cited draft and verification plan, then pauses at a durable human approval checkpoint. Every result can be exported as a deterministic, hash-verifiable audit bundle. It never executes proposed commands, clones a repository, changes GitHub state, or publishes a comment.
+**给出一条 CI 失败记录，找回当时的工作流，生成带来源的验证方案。** IssuePilot 支持在线只读调查，也能离线回放公开 GitHub Actions 故障。它把证据、验证命令和待审批草稿放在同一页，供维护者核对。
 
-## What makes V4 an agent system
+例如，Rust 项目 `syn` 在 [nightly 测试](https://github.com/dtolnay/syn/actions/runs/48436846906) 中失败。旧版固定建议运行 pytest。V5 根据[失败提交里的工作流](https://github.com/dtolnay/syn/blob/759be23936c7552222c1161781b476667a1afd15/.github/workflows/ci.yml#L26-L30) 找回 `cargo test --all-features --release --tests`，保留了测试范围和构建模式。
 
-| Capability | Verifiable implementation |
-| --- | --- |
-| Stateful workflow | LangGraph nodes: validate → tools → hypothesize → plan → assess → synthesize → approval interrupt |
-| Durable execution | `langgraph-checkpoint-sqlite`; restart/resume is covered by an automated test |
-| Real tools | Fixed GitHub REST calls for README, issues, failed Actions runs, commits, and bounded relevant source files |
-| Evidence discipline | Every observation has an id, source URL, bounded preview, and originating tool |
-| Human control | Approve/reject resumes the graph; no-evidence investigations cannot be approved |
-| Replay | Ordered append-only events exposed as SSE and rendered in the React trajectory |
-| Retrieval | Apache-2.0 `rank-bm25` supplies BM25Plus; deterministic vector reranking remains explicit |
-| Verification plan | Evidence-linked argv steps are proposed for a human to run; IssuePilot executes none of them |
-| Quality policy | Explicit grounded-evidence, multiple-source, and tool-health checks produce a low/medium/high review risk |
-| Operations | Batch intake is capped at five; deterministic ZIP exports include projection, ordered events, and SHA-256 manifest |
-| Evaluation | Six-case synthetic gate checks recall, precision, hypotheses, citations, plan grounding, quality policy, trajectory, and approval safety |
+![IssuePilot 回放 syn 的 Rust 测试故障，对比 V4 和 V5 的验证动作、引用与读取次数](docs/assets/issuepilot-v5.png)
 
-The latest V4 result is [`docs/evidence/investigation-evaluation.json`](docs/evidence/investigation-evaluation.json). All eight metrics, including exact plan grounding and policy accuracy against source/distractor cases, are `1.0` on the committed synthetic regression fixture. That is a reproducibility claim, not production accuracy.
+## 在相同输入上对比 V4 和 V5
 
-The portfolio acceptance screenshot is [`docs/assets/issuepilot-v4.png`](docs/assets/issuepilot-v4.png), captured from a real browser after a live read-only investigation of this public repository.
+| 评测项 | V4 | V5 |
+| --- | ---: | ---: |
+| 选对验证动作和工作目录 | 3 / 8 | **8 / 8** |
+| 同时给出正确动作、失败运行和对应的工作流证据 | 0 / 8 | **8 / 8** |
+| 关键证据命中 | 8 / 16 | **16 / 16** |
+| 参考集合外的引用 | 0 | 0 |
+| 每例工具调用 / 离线 HTTP 读取 | 3 / 4 | 3 / 5 |
 
-## Open-source foundations
+这 8 个案例覆盖 Python、TypeScript、Rust，来自人工筛选的公开失败记录。V5 多读取一次作业详情，7 例建议了具体命令，1 例安装环境故障要求人工核对。结果衡量的是**复验动作和引用**，不能推算线上根因诊断准确率。项目没有执行上游命令。
 
-- [LangGraph](https://github.com/langchain-ai/langgraph) and [langgraph-checkpoint-sqlite](https://pypi.org/project/langgraph-checkpoint-sqlite/) (MIT) are used directly for graph execution and checkpoints.
-- [rank-bm25](https://github.com/dorianbrown/rank_bm25) (Apache-2.0) is used directly for lexical scoring.
-- [mini-SWE-agent](https://github.com/SWE-agent/mini-swe-agent), [OpenHands](https://github.com/OpenHands/OpenHands), and [SWE-bench](https://github.com/SWE-bench/SWE-bench) informed trajectory/event/evaluation design; their source was not copied.
+## 试用历史回放
 
-See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the exact reuse boundary.
+**网页**　在仓库根目录执行以下命令。
 
-## Run with Docker
-
-```powershell
-Copy-Item .env.example .env
+```bash
 docker compose up --build
 ```
 
-Open `http://localhost:8080`. API documentation is at `http://localhost:8000/docs`.
+打开 [控制台](http://localhost:8080)，选择 **Historical replay → Rust · dtolnay/syn → Replay case**。再切到 **chensz-u/agentdeck**，看系统在浏览器依赖安装失败时为什么没有推荐测试命令。回放不需要 GitHub 令牌或模型密钥。
 
-`GITHUB_TOKEN` is optional for public repositories and raises the API rate limit. It is sent only in the authorization header and is never stored in checkpoints, projections, events, or evaluation files.
+**命令行**　使用 Python 3.12 及以上版本，在虚拟环境中安装项目。安装后即可离线运行。
 
-## Run in development
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python -m pip install -e ".[dev]"
-.\.venv\Scripts\python -m uvicorn issuepilot.api:app --reload
+```bash
+python -m pip install -e ".[dev]"
+issuepilot-replay --case syn-tests
+issuepilot-replay --check --output artifacts/replay-comparison.json
 ```
 
-In a second terminal:
+**在线调查**　选择 **Live investigation**，填写公开仓库的 `owner/name` 和故障描述。建议附上 GitHub Actions 运行链接或 `Actions run 123456` 这样的编号。可选的 `GITHUB_TOKEN` 用于 GitHub API 读取。一次批量请求最多接收 5 条报告。
 
-```powershell
-Set-Location frontend
-npm ci
-npm run dev
-```
+## 从故障报告到人工审批
 
-## V4 API
+| 环节 | 实现与取舍 |
+| --- | --- |
+| [获取证据](src/issuepilot/investigation_tools.py) | 在线读取 README、Issue、失败运行与作业、最近提交和相关文件。优先按指定运行的 `head_sha` 读取当时的工作流，最多读取 3 个候选文件，每个上限 200,000 字节。 |
+| [生成方案](src/issuepilot/planning.py) | 用失败作业和步骤名匹配 YAML 配置，保留工作目录和参数。没有明确运行时，可依据已有故障证据和 `package.json`、`Cargo.toml`、pytest 配置选择检查。命令有歧义或不受支持时交给人工确认。 |
+| [调查与审批](src/issuepilot/investigation_graph.py) | LangGraph 编排检索、假设、方案、质量检查和草稿。SQLite 保存检查点，进程重启后可继续审批。没有证据时不生成方案，工具出错时禁止批准。 |
+| [历史回放](src/issuepilot/replay.py) | 将 GitHub 响应摘录交给原有读取工具，重新生成证据。调查结束后才加载参考答案及后续提交。V4 由[历史代码](scripts/capture_v4.py)实际运行采集。 |
+| [调查轨迹与审计](frontend/src/App.tsx) | React 展示 SSE 事件、证据来源和前后对比。可导出含调查结果、事件和 SHA-256 清单的 ZIP。导出包含用户填写的标题与正文，分享前请检查。 |
 
-```text
-POST /api/investigations                  start and checkpoint a repository investigation
-POST /api/investigations/batch            start 1-5 independently checkpointed investigations
-GET  /api/investigations/{id}             reload its durable projection
-GET  /api/investigations/{id}/events      replay ordered SSE trajectory events
-GET  /api/investigations/{id}/audit.zip   export deterministic evidence and SHA-256 manifest
-POST /api/investigations/{id}/approval    resume with approve or reject
-```
+验证方案使用确定性规则生成。审批仅保存决定，**不会执行命令、修改仓库或发布 GitHub 评论**。系统没有下载完整 Actions 日志，也不会展开动态 shell 脚本。SQLite 适合本地和单实例部署。
 
-The V1 diagnosis endpoints remain available for compatibility and comparison.
+## API 和本地开发
 
-Audit bundles include the user-supplied title and body. Their manifest sets `contains_user_input: true`; inspect a bundle before sharing it outside the intended review context.
+启动后可访问 [FastAPI 接口文档](http://localhost:8000/docs)。
 
-## Quality gates
+| 请求 | 用途 |
+| --- | --- |
+| `GET /api/replays` | 列出历史故障，不返回后续修复与评分 |
+| `POST /api/replays/syn-tests` | 新建一次离线调查并返回两版对比，无需请求体 |
+| `POST /api/investigations` 或 `/api/investigations/batch` | 在线调查或批量调查 |
+| `GET /api/investigations/{id}` | 重新加载调查 |
+| `GET /api/investigations/{id}/events` | 获取有序 SSE 事件 |
+| `POST /api/investigations/{id}/approval` | 以 `approve` 或 `reject` 恢复检查点 |
+| `GET /api/investigations/{id}/audit.zip` | 下载审计包 |
 
-```powershell
-.\.venv\Scripts\python -m pytest
-.\.venv\Scripts\python -m ruff check src tests
-.\.venv\Scripts\python -m ruff format --check src tests
-.\.venv\Scripts\issuepilot-license-audit
-.\.venv\Scripts\issuepilot-eval --output artifacts/evaluation.json
-.\.venv\Scripts\issuepilot-investigation-eval --output artifacts/investigation-evaluation.json
-Set-Location frontend
-npm ci
-npm test
-npm run build
-npm audit --audit-level=high
-```
+后端安装后运行 `python -m uvicorn issuepilot.api:app --reload`。另开终端进入 `frontend`，运行 `npm ci` 和 `npm run dev`。前端使用 Node.js 22。早期诊断 API 仍可用。
 
-## Architecture
+[CI](.github/workflows/ci.yml) 运行 Python 测试、Ruff、依赖与许可检查、前端测试及构建、Docker Compose 构建，并上传三份评测报告。[6 例合成回归](docs/evidence/investigation-evaluation-v5.json) 用于检查干扰证据、审批和流程完整性，和历史故障分开计分。
 
-```text
-GitHub REST (fixed read endpoints)
-          |
-          v
- allowlisted evidence tools ---> bounded EvidenceArtifact records
-          |                                  |
-          v                                  v
- LangGraph state machine ------------> cited hypotheses/draft
-          |                                  |
-          v                                  v
- SQLite checkpoints + event projection -> React trajectory console
-                                             |
-                                             v
-                                  approve/reject interrupt resume
-                                  (published always remains false)
-```
-
-## Interview demo
-
-Follow [`docs/demo/90-second-demo.md`](docs/demo/90-second-demo.md). The strongest discussion points are durable graph recovery, fixed-endpoint tool security, event replay, grounding gates, and the difference between synthetic regression evidence and real-world effectiveness.
-
-## Honest boundaries
-
-- It is a read-only investigation assistant, not an autonomous maintainer or patch generator.
-- It does not download full Actions log archives yet; V2 inspects failed run metadata and links to the run.
-- It uses SQLite for a portfolio/local deployment, not a horizontally scaled production topology.
-- The committed benchmark is synthetic and small; no real-user diagnostic accuracy is claimed.
-- Optional model generation remains secondary to deterministic, citation-verifiable behavior.
+[开源依赖与案例来源](THIRD_PARTY_NOTICES.md) · [回放数据](src/issuepilot/replays/inputs) · [评分与回归测试](tests/test_replay.py)

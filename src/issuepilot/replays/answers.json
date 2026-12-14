@@ -1,0 +1,98 @@
+[
+  {
+    "id": "syn-tests",
+    "command": [
+      "cargo",
+      "test",
+      "--all-features",
+      "--release",
+      "--tests"
+    ],
+    "path": ".github/workflows/ci.yml",
+    "fix_url": "https://github.com/dtolnay/syn/commit/e5a358030b0a125d0e9a60daf305a596ee37eeb5",
+    "success_url": "https://github.com/dtolnay/syn/actions/runs/48452062412",
+    "note": "后继提交更新 tests/common/eq.rs 以适配新版 nightly，原 Tests 步骤通过。原工作流另有 Clippy 失败，本例仅评价选定的测试步骤。"
+  },
+  {
+    "id": "got-node22",
+    "command": [
+      "npm",
+      "run",
+      "test"
+    ],
+    "path": ".github/workflows/main.yml",
+    "fix_url": "https://github.com/sindresorhus/got/commit/264ef3c6c7753e03ce0e60c34f1ffe82b610e2af",
+    "success_url": "https://github.com/sindresorhus/got/actions/runs/38354821279",
+    "note": "直接后继提交修改 test/https.ts，提交说明指向端口重用造成的 HTTP/2 重定向测试不稳定。同名 Node.js 22 作业和测试步骤随后通过。该记录支持选择复验命令，无法单独证明失败的唯一原因。"
+  },
+  {
+    "id": "pycba-tests",
+    "command": [
+      "python",
+      "-m",
+      "pytest"
+    ],
+    "path": ".github/workflows/pytest.yml",
+    "fix_url": "https://github.com/ccaprani/pycba/commit/ab2ad615a4511b7d918fee994051965ad5244fe9",
+    "success_url": "https://github.com/ccaprani/pycba/actions/runs/28282425526",
+    "note": "修复提交将 pandas 加入测试依赖，并在未安装时跳过依赖它的两项导出测试。同分支下一次运行通过。"
+  },
+  {
+    "id": "ky-node-latest",
+    "command": [
+      "npm",
+      "test"
+    ],
+    "path": ".github/workflows/main.yml",
+    "fix_url": "https://github.com/sindresorhus/ky/commit/8a9ae13b6ae2e1cfd9e1a62343ebe8526e7870ec",
+    "success_url": "https://github.com/sindresorhus/ky/actions/runs/32887559926",
+    "note": "直接后继提交修改 test/retry.ts，让最大重试延迟测试具有确定性。相同 Node.js latest 作业和测试步骤随后通过。latest 指当时的矩阵标签，未核实精确运行时版本，也未重跑上游项目。"
+  },
+  {
+    "id": "serde-clippy",
+    "command": [
+      "cargo",
+      "clippy",
+      "--all-features",
+      "--tests",
+      "--",
+      "-Dclippy::all",
+      "-Dclippy::pedantic"
+    ],
+    "path": ".github/workflows/ci.yml",
+    "fix_url": "https://github.com/serde-rs/json/commit/4b4810a451a3095c7bcce792782e460cf1105d8d",
+    "success_url": "https://github.com/serde-rs/json/actions/runs/38145243082",
+    "note": "紧随其后的提交处理了 src/read.rs 的 range_plus_one lint，原 Clippy 步骤随即通过。"
+  },
+  {
+    "id": "doi2bib-tests",
+    "command": [
+      "python",
+      "-m",
+      "pytest"
+    ],
+    "path": ".github/workflows/pytest.yml",
+    "fix_url": "https://github.com/archisman-panigrahi/doi2bib3/commit/9d2a51163ccc214df439860d73de4d5eae9e2e21",
+    "success_url": "https://github.com/archisman-panigrahi/doi2bib3/actions/runs/37223226568",
+    "note": "下一次提交在 tests/test_blackbox.py 的五处预期输出中为作者姓氏补上 mbox 包装；同一测试任务通过。此次仅修订测试期望。"
+  },
+  {
+    "id": "openeo-tests",
+    "command": [
+      "pytest",
+      "-v"
+    ],
+    "path": ".github/workflows/unittests.yml",
+    "fix_url": "https://github.com/Open-EO/openeo-python-client/commit/756841d8c2611e16a2b61059fda084f87fd76b9d",
+    "success_url": "https://github.com/Open-EO/openeo-python-client/actions/runs/48570618473",
+    "note": "同分支后续两次提交变更了更新记录和测试文件，后一次修正 STAC 作业数据库测试中截断的参数化用例，原失败任务随后通过。"
+  },
+  {
+    "id": "agentdeck-runner",
+    "command": [],
+    "path": ".github/workflows/ci.yml",
+    "fix_url": "https://github.com/chensz-u/agentdeck/commit/4ff2c465160f2dc8f662896836656f1602adb2ce",
+    "success_url": "https://github.com/chensz-u/agentdeck/actions/runs/49218007479",
+    "note": "安装浏览器依赖时失败。后续提交将 CI 固定到 Ubuntu 24.04。应核对运行环境，不应建议运行测试或安装依赖。"
+  }
+]

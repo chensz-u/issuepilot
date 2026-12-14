@@ -33,6 +33,21 @@ class RepositoryRef(BaseModel):
         return cls(owner=owner, name=name)
 
 
+class FailedRun(BaseModel):
+    path: str
+    revision: str
+    job: str
+    step: str
+    job_url: str
+
+
+class Check(BaseModel):
+    command: tuple[str, ...]
+    directory: str = "."
+    label: str = ""
+    job: str = ""
+
+
 class EvidenceArtifact(BaseModel):
     id: str
     kind: Literal["repository", "issue", "workflow", "commit", "source", "error"]
@@ -40,6 +55,8 @@ class EvidenceArtifact(BaseModel):
     preview: str = Field(max_length=800)
     source_url: str
     tool: str
+    failure: FailedRun | None = None
+    checks: tuple[Check, ...] | None = None
 
 
 class Hypothesis(BaseModel):
@@ -62,6 +79,8 @@ class InvestigationStep(BaseModel):
     rationale: str
     evidence_ids: tuple[str, ...]
     status: Literal["proposed"] = "proposed"
+    mode: Literal["command", "manual"] = "command"
+    working_directory: str = "."
 
 
 class QualityCheck(BaseModel):
@@ -81,6 +100,7 @@ class QualityAssessment(BaseModel):
 
 class Investigation(BaseModel):
     id: str
+    replay_id: str | None = None
     repository: RepositoryRef
     title: str
     body: str

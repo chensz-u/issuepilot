@@ -1,0 +1,54 @@
+{
+  "id": "agentdeck-runner",
+  "repository": "chensz-u/agentdeck",
+  "title": "CI failed installing Playwright on Ubuntu",
+  "body": "Workflow failure · CI. Actions run 49217714174 failed at Install Playwright Chromium. Unit tests and build passed.",
+  "run": {
+    "id": 49217714174,
+    "name": "CI",
+    "html_url": "https://github.com/chensz-u/agentdeck/actions/runs/49217714174",
+    "path": ".github/workflows/ci.yml",
+    "head_sha": "abedcd4d67e69775a132d2321e581a97373b9a4e",
+    "created_at": "2026-12-14T05:13:03Z",
+    "conclusion": "failure"
+  },
+  "job": {
+    "id": 151411921723,
+    "name": "verify",
+    "html_url": "https://github.com/chensz-u/agentdeck/actions/runs/49217714174/job/151411921723",
+    "steps": [
+      {
+        "name": "Install Playwright Chromium",
+        "number": 8,
+        "conclusion": "failure"
+      }
+    ]
+  },
+  "commits": [
+    {
+      "sha": "abedcd4d67e69775a132d2321e581a97373b9a4e",
+      "html_url": "https://github.com/chensz-u/agentdeck/commit/abedcd4d67e69775a132d2321e581a97373b9a4e",
+      "commit": {
+        "message": "docs: 以验收截图和可复现演示介绍 AgentDeck 工作流程"
+      }
+    }
+  ],
+  "tree": {
+    "sha": "abedcd4d67e69775a132d2321e581a97373b9a4e",
+    "tree": [
+      {
+        "type": "blob",
+        "path": ".github/workflows/ci.yml",
+        "sha": "5cf9f2018496f6b3036df8c71bcd850eed71e1ba",
+        "size": 699
+      }
+    ]
+  },
+  "files": {
+    ".github/workflows/ci.yml": "      - name: Install Playwright Chromium\n        run: npx playwright install --with-deps chromium"
+  },
+  "lines": {
+    ".github/workflows/ci.yml": "L34-L35"
+  },
+  "language": "TypeScript"
+}

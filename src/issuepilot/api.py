@@ -17,12 +17,13 @@ from issuepilot.investigation_domain import Investigation, RepositoryRef
 from issuepilot.investigation_graph import InvestigationService
 from issuepilot.investigation_store import InvestigationStore
 from issuepilot.investigation_tools import GitHubEvidenceClient, InvestigationToolRegistry
+from issuepilot.replay import catalog, compare, run_snapshot, snapshots
 from issuepilot.repository import SQLiteRepository
 from issuepilot.retrieval import HybridRetriever
 from issuepilot.trace import WorkflowTrace
 from issuepilot.workflow import DiagnosisWorkflow
 
-DEMO_SOURCE_URL = "https://github.com/chenyi-c/issuepilot/blob/main/data/demo_documents.json"
+DEMO_SOURCE_URL = "https://github.com/chensz-u/issuepilot/blob/main/data/demo_documents.json"
 
 
 class InvestigationRequest(BaseModel):
@@ -66,7 +67,7 @@ def create_app(
             yield
         await connection.close()
 
-    app = FastAPI(title="IssuePilot", version="0.4.0", lifespan=lifespan)
+    app = FastAPI(title="IssuePilot", version="0.5.0", lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:5173", "http://localhost:8080"],
@@ -104,6 +105,18 @@ def create_app(
         if service is None:
             raise HTTPException(status_code=503, detail="Investigation service unavailable")
         return service
+
+    @app.get("/api/replays")
+    async def list_replays() -> list[dict]:
+        return catalog()
+
+    @app.post("/api/replays/{case_id}", status_code=201)
+    async def replay(case_id: str) -> dict:
+        case = snapshots().get(case_id)
+        if not case:
+            raise HTTPException(status_code=404, detail="Unknown historical case")
+        attempt = await run_snapshot(case, investigations())
+        return {"investigation": attempt["investigation"], "comparison": compare(case, attempt)}
 
     @app.post("/api/investigations", response_model=Investigation, status_code=201)
     async def start_investigation(request: InvestigationRequest) -> Investigation:

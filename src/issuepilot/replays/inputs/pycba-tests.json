@@ -1,0 +1,54 @@
+{
+  "id": "pycba-tests",
+  "repository": "ccaprani/pycba",
+  "title": "Tests failed in Check Python 3.13",
+  "body": "Workflow failure · Tests. GitHub Actions run 28280970139 on 20ab9804a349 failed at step 6, Test package. How should we verify this failure?",
+  "run": {
+    "id": 28280970139,
+    "name": "Tests",
+    "html_url": "https://github.com/ccaprani/pycba/actions/runs/28280970139",
+    "path": ".github/workflows/pytest.yml",
+    "head_sha": "20ab9804a3498e158ad01ecb42fdbdee2aac0aa5",
+    "created_at": "2026-06-27T06:17:44Z",
+    "conclusion": "failure"
+  },
+  "job": {
+    "id": 83796531860,
+    "name": "Check Python 3.13",
+    "html_url": "https://github.com/ccaprani/pycba/actions/runs/28280970139/job/83796531860",
+    "steps": [
+      {
+        "name": "Test package",
+        "conclusion": "failure",
+        "number": 6
+      }
+    ]
+  },
+  "commits": [
+    {
+      "sha": "20ab9804a3498e158ad01ecb42fdbdee2aac0aa5",
+      "html_url": "https://github.com/ccaprani/pycba/commit/20ab9804a3498e158ad01ecb42fdbdee2aac0aa5",
+      "commit": {
+        "message": "Native plotting helpers: plot_vehicle, plot_coincidents, shaded diagrams (#168)"
+      }
+    }
+  ],
+  "tree": {
+    "sha": "678174f13434cd3fc87acb0d8d13d080db362b28",
+    "tree": [
+      {
+        "type": "blob",
+        "path": ".github/workflows/pytest.yml",
+        "sha": "1372a796c361fd6a19b606b79dff018428163f51",
+        "size": 1511
+      }
+    ]
+  },
+  "files": {
+    ".github/workflows/pytest.yml": "    - name: Test package\n      run: python -m pytest"
+  },
+  "lines": {
+    ".github/workflows/pytest.yml": "L38-L39"
+  },
+  "language": "Python"
+}

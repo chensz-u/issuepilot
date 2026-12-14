@@ -21,6 +21,7 @@ jobs:
       - run: issuepilot-license-audit
       - run: issuepilot-eval --output artifacts/evaluation.json
       - run: issuepilot-investigation-eval --output artifacts/investigation-evaluation.json
+      - run: issuepilot-replay --check --output artifacts/replay-comparison.json
       - uses: actions/upload-artifact@v4
         with:
           name: evaluation-report

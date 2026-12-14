@@ -6,4 +6,5 @@ def test_reused_agent_dependencies_have_allowed_licenses() -> None:
         "langgraph": "MIT",
         "langgraph-checkpoint-sqlite": "MIT",
         "rank-bm25": "Apache2.0",
+        "PyYAML": "MIT",
     }

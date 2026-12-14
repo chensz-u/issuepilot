@@ -130,7 +130,9 @@ async def test_investigation_pauses_and_resumes_after_service_restart(tmp_path: 
     assert "[workflow-9]" in awaiting.draft
     assert awaiting.plan
     assert all(step.evidence_ids for step in awaiting.plan)
-    assert any(step.command == ("python", "-m", "pytest", "-q") for step in awaiting.plan)
+    (step,) = awaiting.plan
+    assert step.mode == "manual" and step.command == ()
+    assert set(step.evidence_ids) == {"workflow-9", "issue-7"}
     assert awaiting.quality is not None
     assert awaiting.quality.risk_level == "low"
     assert awaiting.quality.approval_allowed is True

@@ -1,0 +1,54 @@
+{
+  "id": "openeo-tests",
+  "repository": "Open-EO/openeo-python-client",
+  "title": "Unit tests failed in build (ubuntu-latest, 3.13)",
+  "body": "Workflow failure · Unit tests. GitHub Actions run 48569064573 on 50aab99497d8 failed at step 5, Test with pytest. How should we verify this failure?",
+  "run": {
+    "id": 48569064573,
+    "name": "Unit tests",
+    "html_url": "https://github.com/Open-EO/openeo-python-client/actions/runs/48569064573",
+    "path": ".github/workflows/unittests.yml",
+    "head_sha": "50aab99497d870be95e9bceb8cb55f79f98f320b",
+    "created_at": "2026-12-10T14:32:39Z",
+    "conclusion": "failure"
+  },
+  "job": {
+    "id": 149231761948,
+    "name": "build (ubuntu-latest, 3.13)",
+    "html_url": "https://github.com/Open-EO/openeo-python-client/actions/runs/48569064573/job/149231761948",
+    "steps": [
+      {
+        "name": "Test with pytest",
+        "conclusion": "failure",
+        "number": 5
+      }
+    ]
+  },
+  "commits": [
+    {
+      "sha": "50aab99497d870be95e9bceb8cb55f79f98f320b",
+      "html_url": "https://github.com/Open-EO/openeo-python-client/commit/50aab99497d870be95e9bceb8cb55f79f98f320b",
+      "commit": {
+        "message": "hardening error message for unique IDs"
+      }
+    }
+  ],
+  "tree": {
+    "sha": "a07385438730d6b25531b846726808c2f0fcaaa6",
+    "tree": [
+      {
+        "type": "blob",
+        "path": ".github/workflows/unittests.yml",
+        "sha": "a7999df1875663b853ec063c83eba1a92b4312ef",
+        "size": 1376
+      }
+    ]
+  },
+  "files": {
+    ".github/workflows/unittests.yml": "    - name: Test with pytest\n      run: pytest -v"
+  },
+  "lines": {
+    ".github/workflows/unittests.yml": "L50-L51"
+  },
+  "language": "Python"
+}

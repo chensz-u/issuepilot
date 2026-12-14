@@ -4,6 +4,7 @@ REQUIRED_LICENSES = {
     "langgraph": {"MIT"},
     "langgraph-checkpoint-sqlite": {"MIT"},
     "rank-bm25": {"Apache2.0", "Apache-2.0"},
+    "PyYAML": {"MIT"},
 }
 
 

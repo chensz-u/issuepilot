@@ -17,6 +17,8 @@ from issuepilot.investigation_domain import (
     RepositoryRef,
 )
 from issuepilot.investigation_store import InvestigationStore
+from issuepilot.investigation_tools import InvestigationToolRegistry
+from issuepilot.planning import propose
 from issuepilot.retrieval import HybridRetriever
 
 
@@ -30,6 +32,7 @@ class ToolRegistry(Protocol):
 
 class InvestigationState(TypedDict, total=False):
     id: str
+    replay_id: str | None
     repository: dict[str, str]
     title: str
     body: str
@@ -51,6 +54,7 @@ class InvestigationService:
         tools: ToolRegistry,
     ) -> None:
         self.store = store
+        self.checkpointer = checkpointer
         self.tools = tools
         builder = StateGraph(InvestigationState)
         builder.add_node("validate", self._validate)
@@ -79,6 +83,7 @@ class InvestigationService:
         investigation_id = str(uuid4())
         state: InvestigationState = {
             "id": investigation_id,
+            "replay_id": getattr(self.tools, "replay_id", None),
             "repository": reference.model_dump(),
             "title": title,
             "body": body,
@@ -179,7 +184,11 @@ class InvestigationService:
         query = f"{state['title']} {state['body']}"
         evidence: list[EvidenceArtifact] = []
         for name in self.tools.names:
-            evidence.extend(await self.tools.execute(name, repository, query))
+            if name == "inspect_source_code" and isinstance(self.tools, InvestigationToolRegistry):
+                failure = next((ev.failure for ev in evidence if ev.failure), None)
+                evidence.extend(await self.tools.execute(name, repository, query, failure=failure))
+            else:
+                evidence.extend(await self.tools.execute(name, repository, query))
         return {"evidence": [item.model_dump(mode="json") for item in evidence]}
 
     @staticmethod
@@ -202,10 +211,40 @@ class InvestigationService:
                 f"{state['title']} {state['body']}", limit=max(1, len(documents))
             )
         }
+        # A matched failed job ties its workflow definition to the same revision.
+        linked = {item.failure.path for item in usable if item.failure}
+        if linked:
+            relevant_ids = {
+                item.id
+                for item in usable
+                if item.failure
+                or (item.kind == "source" and item.title in linked)
+                or (item.id in relevant_ids and item.kind in {"issue", "source"})
+            }
+        else:
+            # A manifest can explain how to verify an existing report. It does not
+            # independently establish that the reported failure occurred.
+            configs = {item.id for item in usable if item.checks}
+            relevant_ids -= configs
+            if relevant_ids:
+                relevant_ids.update(configs)
+
+        def describe(item: EvidenceArtifact) -> str:
+            if failure := item.failure:
+                return (
+                    f"GitHub recorded a failure in {failure.job} / {failure.step} "
+                    f"at {failure.revision[:12]}."
+                )
+            if item.kind == "source" and item.title in linked:
+                return f"{item.title} defines the workflow at the failed revision."
+            if item.checks:
+                return f"{item.title} provides candidate checks for the report."
+            return f"Evidence from {item.title} may explain the reported failure."
+
         hypotheses = [
             Hypothesis(
                 id=f"hypothesis-{index}",
-                statement=f"Evidence from {item.title} may explain the reported failure.",
+                statement=describe(item),
                 status="supported" if item.id in relevant_ids else "rejected",
                 evidence_ids=(item.id,),
             )
@@ -230,19 +269,9 @@ class InvestigationService:
             if hypothesis.status == "supported"
             for evidence_id in hypothesis.evidence_ids
         ]
-        steps = (
-            [
-                InvestigationStep(
-                    id="verify-supported-evidence",
-                    title="Reproduce the supported repository evidence",
-                    command=("python", "-m", "pytest", "-q"),
-                    rationale="Run the repository test suite before changing code.",
-                    evidence_ids=tuple(supported_ids),
-                )
-            ]
-            if supported_ids
-            else []
-        )
+        evidence = [EvidenceArtifact.model_validate(item) for item in state["evidence"]]
+        query = f"{state['title']} {state['body']}"
+        steps = propose(evidence, set(supported_ids), query)
         return {"plan": [item.model_dump(mode="json") for item in steps]}
 
     @staticmethod
@@ -328,6 +357,7 @@ class InvestigationService:
     def _project(state: InvestigationState) -> Investigation:
         return Investigation(
             id=state["id"],
+            replay_id=state.get("replay_id"),
             repository=RepositoryRef.model_validate(state["repository"]),
             title=state["title"],
             body=state["body"],

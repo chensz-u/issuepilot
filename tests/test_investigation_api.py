@@ -67,7 +67,10 @@ async def test_investigation_create_replay_get_and_approval_api(tmp_path: Path) 
             )
 
     assert loaded.json()["status"] == "awaiting_approval"
-    assert loaded.json()["plan"][0]["command"] == ["python", "-m", "pytest", "-q"]
+    # An issue is evidence for a draft but cannot establish a repository's test runner.
+    (step,) = loaded.json()["plan"]
+    assert step["mode"] == "manual" and step["command"] == []
+    assert step["evidence_ids"] == ["issue-7"]
     assert replay.headers["content-type"].startswith("text/event-stream")
     assert "event: tools" in replay.text
     assert "id: 1" in replay.text

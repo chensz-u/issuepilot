@@ -1,0 +1,245 @@
+{
+  "revision": "76f57372b7500eb92467406d6520ec22baa9efff",
+  "observations": {
+    "agentdeck-runner": {
+      "input_sha256": "6dcbaf5c1c4f99c07f9c7fda6134faad5e1aacb55df25013f4783ed36e7ba71f",
+      "tool_calls": 3,
+      "http_reads": 4,
+      "elapsed_ms": 54.97,
+      "citations": [
+        "workflow-49217714174"
+      ],
+      "sources": {
+        "workflow-49217714174": "https://github.com/chensz-u/agentdeck/actions/runs/49217714174",
+        "commit-abedcd4d67e6": "https://github.com/chensz-u/agentdeck/commit/abedcd4d67e69775a132d2321e581a97373b9a4e"
+      },
+      "plan": [
+        {
+          "id": "verify-supported-evidence",
+          "title": "Reproduce the supported repository evidence",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "rationale": "Run the repository test suite before changing code.",
+          "evidence_ids": [
+            "workflow-49217714174"
+          ],
+          "status": "proposed"
+        }
+      ]
+    },
+    "doi2bib-tests": {
+      "input_sha256": "63b7c3606213dc5babe1e43271e090c5118b418e00a0bbfc6f5b367307a9ccbd",
+      "tool_calls": 3,
+      "http_reads": 4,
+      "elapsed_ms": 43.82,
+      "citations": [
+        "workflow-37222996373"
+      ],
+      "sources": {
+        "workflow-37222996373": "https://github.com/archisman-panigrahi/doi2bib3/actions/runs/37222996373",
+        "commit-c0cafbb4f5d8": "https://github.com/archisman-panigrahi/doi2bib3/commit/c0cafbb4f5d8327ab8c87f362be152e09bb7fdb1"
+      },
+      "plan": [
+        {
+          "id": "verify-supported-evidence",
+          "title": "Reproduce the supported repository evidence",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "rationale": "Run the repository test suite before changing code.",
+          "evidence_ids": [
+            "workflow-37222996373"
+          ],
+          "status": "proposed"
+        }
+      ]
+    },
+    "got-node22": {
+      "input_sha256": "539763300084f8968648f865bf433a29c5441897250ff8ce04840b370135aa1a",
+      "tool_calls": 3,
+      "http_reads": 4,
+      "elapsed_ms": 42.52,
+      "citations": [
+        "workflow-38352237855"
+      ],
+      "sources": {
+        "workflow-38352237855": "https://github.com/sindresorhus/got/actions/runs/38352237855",
+        "commit-3ad1694fc786": "https://github.com/sindresorhus/got/commit/3ad1694fc786cb862109de3c7901bcf9e9a3287b"
+      },
+      "plan": [
+        {
+          "id": "verify-supported-evidence",
+          "title": "Reproduce the supported repository evidence",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "rationale": "Run the repository test suite before changing code.",
+          "evidence_ids": [
+            "workflow-38352237855"
+          ],
+          "status": "proposed"
+        }
+      ]
+    },
+    "ky-node-latest": {
+      "input_sha256": "15d8d5280fae071d11d931809c3d23e4266051a2647727ab6225db7735326995",
+      "tool_calls": 3,
+      "http_reads": 4,
+      "elapsed_ms": 49.89,
+      "citations": [
+        "workflow-32886772757"
+      ],
+      "sources": {
+        "workflow-32886772757": "https://github.com/sindresorhus/ky/actions/runs/32886772757",
+        "commit-af1fa9090497": "https://github.com/sindresorhus/ky/commit/af1fa9090497158b17f4280f47a4d77e03dc9fa6"
+      },
+      "plan": [
+        {
+          "id": "verify-supported-evidence",
+          "title": "Reproduce the supported repository evidence",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "rationale": "Run the repository test suite before changing code.",
+          "evidence_ids": [
+            "workflow-32886772757"
+          ],
+          "status": "proposed"
+        }
+      ]
+    },
+    "openeo-tests": {
+      "input_sha256": "0e6f8b54c4e8bf5c0bb43df9282cfb450b1af4cf5bd17def61f7497b2d8478e1",
+      "tool_calls": 3,
+      "http_reads": 4,
+      "elapsed_ms": 49.76,
+      "citations": [
+        "workflow-48569064573"
+      ],
+      "sources": {
+        "workflow-48569064573": "https://github.com/Open-EO/openeo-python-client/actions/runs/48569064573",
+        "commit-50aab99497d8": "https://github.com/Open-EO/openeo-python-client/commit/50aab99497d870be95e9bceb8cb55f79f98f320b"
+      },
+      "plan": [
+        {
+          "id": "verify-supported-evidence",
+          "title": "Reproduce the supported repository evidence",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "rationale": "Run the repository test suite before changing code.",
+          "evidence_ids": [
+            "workflow-48569064573"
+          ],
+          "status": "proposed"
+        }
+      ]
+    },
+    "pycba-tests": {
+      "input_sha256": "a044085c6adf32efc45157d3a5f8e4348ed8f7a7237c7ae3a4692a1a4de5811a",
+      "tool_calls": 3,
+      "http_reads": 4,
+      "elapsed_ms": 52.4,
+      "citations": [
+        "workflow-28280970139"
+      ],
+      "sources": {
+        "workflow-28280970139": "https://github.com/ccaprani/pycba/actions/runs/28280970139",
+        "commit-20ab9804a349": "https://github.com/ccaprani/pycba/commit/20ab9804a3498e158ad01ecb42fdbdee2aac0aa5"
+      },
+      "plan": [
+        {
+          "id": "verify-supported-evidence",
+          "title": "Reproduce the supported repository evidence",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "rationale": "Run the repository test suite before changing code.",
+          "evidence_ids": [
+            "workflow-28280970139"
+          ],
+          "status": "proposed"
+        }
+      ]
+    },
+    "serde-clippy": {
+      "input_sha256": "3f677b45e5851a5ec2371d214aa3cf78adbb30c45c11b969376e3f756096df3e",
+      "tool_calls": 3,
+      "http_reads": 4,
+      "elapsed_ms": 43.48,
+      "citations": [
+        "workflow-38144797327"
+      ],
+      "sources": {
+        "workflow-38144797327": "https://github.com/serde-rs/json/actions/runs/38144797327",
+        "commit-8af71cc0d7ce": "https://github.com/serde-rs/json/commit/8af71cc0d7ceecd53b9c9b5a9ac512e98d1c78e7"
+      },
+      "plan": [
+        {
+          "id": "verify-supported-evidence",
+          "title": "Reproduce the supported repository evidence",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "rationale": "Run the repository test suite before changing code.",
+          "evidence_ids": [
+            "workflow-38144797327"
+          ],
+          "status": "proposed"
+        }
+      ]
+    },
+    "syn-tests": {
+      "input_sha256": "fc2b63b74959a33d885f80d0c1254472baa394d2e2bee5b5493bf5fbd83e1ee3",
+      "tool_calls": 3,
+      "http_reads": 4,
+      "elapsed_ms": 53.87,
+      "citations": [
+        "workflow-48436846906"
+      ],
+      "sources": {
+        "workflow-48436846906": "https://github.com/dtolnay/syn/actions/runs/48436846906",
+        "commit-759be23936c7": "https://github.com/dtolnay/syn/commit/759be23936c7552222c1161781b476667a1afd15"
+      },
+      "plan": [
+        {
+          "id": "verify-supported-evidence",
+          "title": "Reproduce the supported repository evidence",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q"
+          ],
+          "rationale": "Run the repository test suite before changing code.",
+          "evidence_ids": [
+            "workflow-48436846906"
+          ],
+          "status": "proposed"
+        }
+      ]
+    }
+  }
+}

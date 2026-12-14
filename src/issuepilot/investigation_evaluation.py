@@ -23,10 +23,11 @@ class InvestigationBenchmarkCase(BaseModel):
     expected_evidence_ids: tuple[str, ...]
     expected_hypothesis_statuses: dict[str, Literal["supported", "rejected"]]
     expected_quality: QualityAssessment
+    expected_command: tuple[str, ...] = ()
 
 
 class InvestigationEvaluationReport(BaseModel):
-    benchmark: str = "investigation-synthetic-v1"
+    benchmark: str = "investigation-synthetic-v2"
     case_count: int
     evidence_recall: float
     relevance_precision: float
@@ -93,7 +94,8 @@ async def evaluate_investigations(
                 plan_grounding += (
                     len(result.plan) == 1
                     and set(result.plan[0].evidence_ids) == expected_ids == actual_ids
-                    and result.plan[0].command == ("python", "-m", "pytest", "-q")
+                    and result.plan[0].command == case.expected_command
+                    and result.plan[0].mode == ("command" if case.expected_command else "manual")
                     and result.plan[0].status == "proposed"
                     if expected_ids
                     else not result.plan
