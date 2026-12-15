@@ -206,3 +206,51 @@ async def test_explicit_run_cannot_be_replaced_by_another_ci_failure():
         assert not await GitHubEvidenceClient(http).inspect_failed_workflows(
             RepositoryRef.parse("a/b"), "CI https://github.com/a/b/actions/runs/92 failed"
         )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("job_id", [102, 103, 999, None])
+async def test_selects_only_the_linked_job_or_waits_for_a_complete_job_list(job_id):
+    from issuepilot.investigation_domain import RepositoryRef
+
+    url = "https://github.com/a/b/actions/runs/81"
+    run = {
+        "id": 81,
+        "name": "CI",
+        "conclusion": "failure",
+        "path": ".github/workflows/ci.yml",
+        "head_sha": "a" * 40,
+        "html_url": url,
+    }
+
+    def job(number, name, conclusion):
+        return {
+            "id": number,
+            "name": name,
+            "html_url": f"{url}/job/{number}",
+            "conclusion": conclusion,
+            "steps": [{"name": "Check", "conclusion": conclusion}],
+        }
+
+    def handle(request):
+        if request.url.path.endswith("/runs/81"):
+            return httpx.Response(200, json=run)
+        assert request.url.path.endswith("/runs/81/jobs")
+        if request.url.params.get("page", "1") == "1":
+            jobs = [job(101, "Backend", "failure")]
+            jobs.extend(job(n, "Lint", "success") for n in range(1, 50))
+        else:
+            assert request.url.params["page"] == "2"
+            jobs = [job(102, "Client", "failure"), job(103, "Docs", "success")] if job_id else []
+        return httpx.Response(200, json={"jobs": jobs, "total_count": 52})
+
+    link = f"{url}/job/{job_id}#step:4:1" if job_id else url
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as http:
+        (evidence,) = await GitHubEvidenceClient(http).inspect_failed_workflows(
+            RepositoryRef.parse("a/b"), f"Backend changes. Inspect {link}"
+        )
+    if job_id == 102:
+        assert evidence.failure and evidence.failure.job == "Client"
+        assert evidence.failure.job_url == f"{url}/job/102"
+    else:
+        assert evidence.failure is None

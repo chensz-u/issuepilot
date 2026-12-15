@@ -41,17 +41,21 @@ issuepilot-replay --case syn-tests
 issuepilot-replay --check --output artifacts/replay-comparison.json
 ```
 
-**在线调查**　选择 **Live investigation**，填写公开仓库的 `owner/name` 和故障描述。建议附上 GitHub Actions 运行链接或 `Actions run 123456` 这样的编号。可选的 `GITHUB_TOKEN` 用于 GitHub API 读取。一次批量请求最多接收 5 条报告。
+**在线调查**　选择 **Live investigation**，填写公开仓库的 `owner/name` 和故障描述。可附上 GitHub Actions 运行链接或 `Actions run 123456` 这样的编号。可选的 `GITHUB_TOKEN` 用于 GitHub API 读取。一次批量请求最多接收 5 条报告。
+
+同一次运行有多个失败作业时，建议贴出[具体作业的链接](https://github.com/dtolnay/syn/actions/runs/48436846906/job/148777843185)。IssuePilot 只检查链接指定的作业，并在验证方案中保留跳转链接。每次最多读取 3 页作业，每页 50 条。找不到指定作业，或未指定作业且列表不完整时，不会从已读作业中猜选。
 
 ## 从故障报告到人工审批
 
 | 环节 | 实现与取舍 |
 | --- | --- |
 | [获取证据](src/issuepilot/investigation_tools.py) | 在线读取 README、Issue、失败运行与作业、最近提交和相关文件。优先按指定运行的 `head_sha` 读取当时的工作流，最多读取 3 个候选文件，每个上限 200,000 字节。 |
-| [生成方案](src/issuepilot/planning.py) | 用失败作业和步骤名匹配 YAML 配置，保留工作目录和参数。没有明确运行时，可依据已有故障证据和 `package.json`、`Cargo.toml`、pytest 配置选择检查。命令有歧义或不受支持时交给人工确认。 |
+| [生成方案](src/issuepilot/planning.py) | 先在完整工作流中定位作业，再匹配步骤名，保留工作目录和参数。同一作业内步骤重名或命令不受支持时交给人工确认。没有明确运行时，可依据已有故障证据和 `package.json`、`Cargo.toml`、pytest 配置选择检查。 |
 | [调查与审批](src/issuepilot/investigation_graph.py) | LangGraph 编排检索、假设、方案、质量检查和草稿。SQLite 保存检查点，进程重启后可继续审批。没有证据时不生成方案，工具出错时禁止批准。 |
 | [历史回放](src/issuepilot/replay.py) | 将 GitHub 响应摘录交给原有读取工具，重新生成证据。调查结束后才加载参考答案及后续提交。V4 由[历史代码](scripts/capture_v4.py)实际运行采集。 |
 | [调查轨迹与审计](frontend/src/App.tsx) | React 展示 SSE 事件、证据来源和前后对比。可导出含调查结果、事件和 SHA-256 清单的 ZIP。导出包含用户填写的标题与正文，分享前请检查。 |
+
+作业名称支持简单矩阵，例如 `build (ubuntu-latest, 3.13)` 和 `Check Python ${{ matrix.python-version }}`。匹配时只展开配置中直接列出的值，最多 256 种组合，跳过含 `include` 或 `exclude` 的矩阵。命令和路径中的表达式留给人工确认。[离线回归测试](tests/test_replay.py)用合成工作流检查跨作业重名、矩阵版本与目录选择，结果不计入 8 例历史评测。
 
 验证方案使用确定性规则生成。审批仅保存决定，**不会执行命令、修改仓库或发布 GitHub 评论**。系统没有下载完整 Actions 日志，也不会展开动态 shell 脚本。SQLite 适合本地和单实例部署。
 

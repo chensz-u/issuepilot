@@ -128,7 +128,18 @@ describe("IssuePilot investigation console", () => {
     const result: Investigation = {
       ...awaiting,
       title: snapshot.title,
-      plan: [{ ...awaiting.plan[0], command: ["npm", "test"], mode: "command", working_directory: "client" }],
+      evidence: [
+        ...awaiting.evidence,
+        {
+          id: "workflow-10", kind: "workflow", title: "CI", preview: "Client failed",
+          tool: "inspect_failed_workflows", source_url: snapshot.run_url,
+          failure: { job: "Client", job_url: `${snapshot.run_url}/job/42` },
+        },
+      ],
+      plan: [{
+        ...awaiting.plan[0], command: ["npm", "test"], mode: "command", working_directory: "client",
+        evidence_ids: ["workflow-10", "issue-7"],
+      }],
     };
     const before = {
       mode: "command", command: ["pytest"], working_directory: ".", command_match: false,
@@ -172,6 +183,10 @@ describe("IssuePilot investigation console", () => {
     expect(screen.getByRole("link", { name: "Fix commit" })).toHaveAttribute("href", comparison.fix_url);
     expect(screen.getByRole("link", { name: "Passing run" })).toHaveAttribute("href", comparison.success_url);
     expect(screen.getByRole("link", { name: "Source: Cache repair" })).toHaveAttribute("href", awaiting.evidence[0].source_url);
+    expect(screen.getByRole("link", { name: "Source: CI" })).toHaveAttribute("href", snapshot.run_url);
+    expect(screen.getByRole("link", { name: "Failed job: Client" })).toHaveAttribute(
+      "href", `${snapshot.run_url}/job/42`,
+    );
     expect(screen.getByText("Working directory: client")).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", {name: "Approve evidence draft"}));

@@ -3,6 +3,8 @@
 import json
 import re
 import tomllib
+from itertools import product
+from math import prod
 from pathlib import PurePosixPath
 
 import yaml
@@ -12,6 +14,7 @@ from issuepilot.investigation_domain import Check, EvidenceArtifact, FailedRun, 
 MANIFESTS = ("package.json", "Cargo.toml", "pyproject.toml", "pytest.ini")
 WORKFLOW = re.compile(r"\.github/workflows/[\w.-]+\.ya?ml")
 RUN_REFERENCE = re.compile(r"(?:actions/runs/|\brun\s*#?\s+|\brun\s+#)(\d+)\b", re.I)
+MATRIX_VALUE = re.compile(r"\${{\s*matrix\.([\w-]+)\s*}}")
 VALID_COMMAND = re.compile(
     r"(?:(?:python3? -m |uv run )?pytest|cargo (?:test|check|clippy|build)"
     r"|(?:npm|pnpm|yarn) (?:run )?(?:test|build|lint|typecheck|check))"
@@ -31,16 +34,57 @@ def _default_directory(config: dict, fallback: str) -> str:
     return config.get("defaults", {}).get("run", {}).get("working-directory", fallback)
 
 
-def _workflow_checks(data: dict | list) -> list[Check]:
+def _matches_job(key: str, job: dict, failed: str) -> bool:
+    label = str(job.get("name") or key)
+    if label.casefold() == failed.casefold():
+        return True
+    # Resolve only literal matrix axes in display names, never in commands or paths.
+    matrix = job.get("strategy", {}).get("matrix")
+    if not isinstance(matrix, dict) or not matrix or "include" in matrix or "exclude" in matrix:
+        return False
+    if (
+        not all(
+            isinstance(axis, list) and all(isinstance(v, str | int | float) for v in axis)
+            for axis in matrix.values()
+        )
+        or prod(map(len, matrix.values())) > 256
+    ):
+        return False
+    for values in product(*matrix.values()):
+        fields = dict(zip(matrix, map(str, values), strict=True))
+        if MATRIX_VALUE.search(label):
+            name = MATRIX_VALUE.sub(lambda m, fields=fields: fields.get(m[1], m[0]), label)
+        else:
+            name = f"{label} ({', '.join(fields.values())})"
+        if name.casefold() == failed.casefold():
+            return True
+    return False
+
+
+def _step_label(step: dict) -> str:
+    return str(step.get("name") or "Run " + " ".join(str(step.get("run", "")).split()))
+
+
+def _workflow_checks(data: dict | list, failure: FailedRun | None) -> list[Check]:
     # Frozen excerpts contain the original YAML step list. Live files contain complete jobs.
     if isinstance(data, list):
-        jobs, base = {"": {"steps": data}}, "."
+        jobs, base = {failure.job if failure else "": {"steps": data}}, "."
     else:
         jobs, base = data.get("jobs", {}), _default_directory(data, ".")
+    if failure:
+        jobs = {k: v for k, v in jobs.items() if _matches_job(k, v, failure.job)}
+        if len(jobs) != 1:
+            return []
     checks = []
     for name, job in jobs.items():
         directory = _default_directory(job, base)
-        for step in job.get("steps", []):
+        steps = job.get("steps", [])
+        if failure:
+            # Count unsupported steps too. Filtering them first can make a duplicate look unique.
+            steps = [s for s in steps if _step_label(s).casefold() == failure.step.casefold()]
+            if len(steps) != 1:
+                return []
+        for step in steps:
             cwd = step.get("working-directory", directory)
             raw = step.get("run")
             if not isinstance(raw, str) or not isinstance(cwd, str) or not _directory(cwd):
@@ -55,18 +99,18 @@ def _workflow_checks(data: dict | list) -> list[Check]:
                     Check(
                         command=tuple(command.split()),
                         directory=cwd,
-                        label=str(step.get("name") or "Run " + command),
-                        job=str(job.get("name") or name),
+                        label=_step_label(step),
+                        job=failure.job if failure else str(job.get("name") or name),
                     )
                 )
     return checks
 
 
-def read_checks(path: str, content: str) -> tuple[Check, ...]:
+def read_checks(path: str, content: str, failure: FailedRun | None = None) -> tuple[Check, ...]:
     """A filename, arbitrary README or issue text alone is never a runner signal."""
     try:
         if WORKFLOW.fullmatch(path):
-            return tuple(_workflow_checks(yaml.safe_load(content)))
+            return tuple(_workflow_checks(yaml.safe_load(content), failure))
         filename = PurePosixPath(path)
         cwd = str(filename.parent)
         if not _directory(cwd):
@@ -96,9 +140,12 @@ def read_checks(path: str, content: str) -> tuple[Check, ...]:
 
 def _choose(checks: list[Check], query: str, failure: FailedRun | None) -> list[Check]:
     if failure:
-        exact = [c for c in checks if c.label.casefold() == failure.step.casefold()]
-        job_match = [c for c in exact if c.job.casefold() == failure.job.casefold()]
-        return job_match or exact
+        return [
+            c
+            for c in checks
+            if c.job.casefold() == failure.job.casefold()
+            and c.label.casefold() == failure.step.casefold()
+        ]
     wanted = set(re.findall(r"\w+", query.lower()))
     if wanted.intersection({"tests", "testing", "pytest", "vitest", "jest"}):
         wanted.add("test")
@@ -129,7 +176,7 @@ def propose(
             continue
         if failure and ev.title != failure.path:
             continue
-        checks = ev.checks if ev.checks is not None else read_checks(ev.title, ev.preview)
+        checks = ev.checks if ev.checks is not None else read_checks(ev.title, ev.preview, failure)
         candidates.extend((ev, check) for check in checks)
     selected = _choose([check for _, check in candidates], query, failure)
     options = {

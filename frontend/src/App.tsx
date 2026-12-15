@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, Fragment, useState } from "react";
 
 import { type Comparison, type HistoricalCase, ReplayComparison, ReplayPicker } from "./Replay";
 import "./styles.css";
@@ -10,6 +10,7 @@ type EvidenceArtifact = {
   preview: string;
   source_url: string;
   tool: string;
+  failure?: { job: string; job_url: string } | null;
 };
 
 type Hypothesis = {
@@ -290,11 +291,20 @@ function VerificationPlan({ result }: { result: Investigation }) {
               <div className="links">
                 {step.evidence_ids.map((id) => {
                   const source = result.evidence.find((item) => item.id === id);
-                  return source ? (
-                    <a key={id} href={source.source_url} target="_blank" rel="noreferrer">
-                      Source: {source.title}
-                    </a>
-                  ) : <span key={id}>{id}</span>;
+                  if (!source) return <span key={id}>{id}</span>;
+                  const { failure } = source;
+                  return (
+                    <Fragment key={id}>
+                      <a href={source.source_url} target="_blank" rel="noreferrer">
+                        Source: {source.title}
+                      </a>
+                      {failure && failure.job_url !== source.source_url && (
+                        <a href={failure.job_url} target="_blank" rel="noreferrer">
+                          Failed job: {failure.job}
+                        </a>
+                      )}
+                    </Fragment>
+                  );
                 })}
               </div>
             </li>

@@ -86,3 +86,74 @@ async def test_full_comparison_uses_frozen_unlabelled_input_and_blocks_unsupport
     assert "npm test" in attempt["investigation"]["evidence"][-1]["preview"]
     with pytest.raises(ValueError, match="Snapshot mismatch"):
         compare(case, attempt)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "other_step",
+    [
+        "  client:\n    steps:\n      - name: Install Playwright Chromium\n        run: npm test",
+        "      - name: Install Playwright Chromium\n        run: npm test",
+    ],
+    ids=["other-job", "duplicate-label-in-failed-job"],
+)
+async def test_unsupported_failed_setup_cannot_inherit_a_same_named_test(other_step):
+    from issuepilot.replay import run_snapshot, snapshots
+
+    case = snapshots()["agentdeck-runner"]
+    path = case["run"]["path"]
+    excerpt = case["files"][path]
+    case["files"][path] = f"jobs:\n  verify:\n    steps:\n{excerpt}\n{other_step}"
+
+    result = (await run_snapshot(case))["investigation"]
+    (step,) = result["plan"]
+    assert step["mode"] == "manual" and step["command"] == []
+    assert "verify / Install Playwright Chromium" in step["rationale"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("name_field", "job_name", "sibling_label", "expected"),
+    [
+        (
+            "name: Check Python ${{ matrix.python-version }}",
+            "Check Python 3.13",
+            "Test package",
+            True,
+        ),
+        ("", "build (ubuntu-latest, 3.13)", "Test package", True),
+        ("name: Check Python ${{ matrix.python-version }}", "Check Python 3.14", "Client", False),
+    ],
+)
+async def test_matrix_job_selects_its_own_directory_and_declared_version(
+    name_field, job_name, sibling_label, expected
+):
+    from issuepilot.replay import run_snapshot, snapshots
+
+    case = snapshots()["pycba-tests"]
+    case["job"]["name"] = job_name
+    case["files"][case["run"]["path"]] = f"""jobs:
+  build:
+    {name_field}
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ["3.12", "3.13"]
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Test package
+        run: python -m pytest
+  client:
+    steps:
+      - name: {sibling_label}
+        working-directory: frontend
+        run: npm test
+"""
+    (step,) = (await run_snapshot(case))["investigation"]["plan"]
+    if expected:
+        assert step["command"] == ["python", "-m", "pytest"]
+        assert step["working_directory"] == "backend"
+    else:
+        assert step["mode"] == "manual" and step["command"] == []

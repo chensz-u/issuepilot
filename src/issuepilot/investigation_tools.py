@@ -16,6 +16,8 @@ SEARCH_TERM_PATTERN = re.compile(r"[\w.-]+")
 SOURCE_SUFFIXES = {".go", ".java", ".js", ".jsx", ".py", ".rs", ".ts", ".tsx"}
 MAX_SOURCE_BYTES = 200_000
 SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
+JOB_REFERENCE = re.compile(r"actions/runs/\d+/job/(\d+)\b", re.I)
+MAX_JOB_PAGES = 3
 
 
 def _safe(text: str, token: str | None = None) -> str:
@@ -83,12 +85,34 @@ class GitHubEvidenceClient:
             if item.get("repository_url", "").lower() == repository_url
         ]
 
+    async def _run_jobs(self, url: str, job_id: str | None) -> list[dict]:
+        jobs = []
+        for page in range(1, MAX_JOB_PAGES + 1):
+            response = await self.http.get(
+                url, params={"per_page": 50, "page": page}, headers=self.headers
+            )
+            response.raise_for_status()
+            payload = response.json()
+            batch = payload.get("jobs", [])
+            if not batch:
+                return []
+            if job_id:
+                for job in batch:
+                    if str(job.get("id")) == job_id:
+                        return [job]
+            jobs.extend(batch)
+            if len(jobs) >= payload.get("total_count", len(jobs)):
+                return [] if job_id else jobs
+        # An unseen job could change which failure wins or turn it into a tie.
+        return []
+
     async def inspect_failed_workflows(
         self, repository: RepositoryRef, query: str
     ) -> list[EvidenceArtifact]:
         base = f"https://api.github.com/repos/{repository.full_name}/actions/runs"
         requested = set(RUN_REFERENCE.findall(query))
-        if len(requested) > 1:
+        requested_jobs = set(JOB_REFERENCE.findall(query))
+        if len(requested) > 1 or len(requested_jobs) > 1:
             return []
         if requested:
             run_id = next(iter(requested))
@@ -128,15 +152,14 @@ class GitHubEvidenceClient:
                 and WORKFLOW.fullmatch(path)
                 and SHA_PATTERN.fullmatch(sha)
             ):
-                jobs = await self.http.get(
+                jobs = await self._run_jobs(
                     f"{base}/{int(item['id'])}/jobs",
-                    params={"per_page": 50},
-                    headers=self.headers,
+                    next(iter(requested_jobs), None),
                 )
-                jobs.raise_for_status()
                 failed = [
                     (job, step)
-                    for job in jobs.json().get("jobs", [])
+                    for job in jobs
+                    if job.get("conclusion", "failure") == "failure"
                     for step in job.get("steps", [])
                     if step.get("conclusion") == "failure"
                 ]
@@ -268,7 +291,9 @@ class GitHubEvidenceClient:
             if len(decoded) > MAX_SOURCE_BYTES:
                 continue
             preview = decoded.decode("utf-8", errors="replace")
-            checks = read_checks(path, preview)
+            checks = read_checks(
+                path, preview, failure if failure and path == failure.path else None
+            )
             if checks and len(preview) > 800:
                 preview = "Configured checks: " + "; ".join(
                     f"{check.directory}: {' '.join(check.command)}" for check in checks
