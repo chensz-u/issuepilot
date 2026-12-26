@@ -15,3 +15,9 @@ issuepilot-checkpoints.db-wal
 .worktrees/
 artifacts/
 
+
+# Local agent artifacts
+.codex/
+.workbuddy/
+.claude/
+docs/superpowers/
